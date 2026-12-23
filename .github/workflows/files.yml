@@ -1,0 +1,19 @@
+name: files
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/files.yml"]
+permissions:
+  contents: write
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: One small file for each digit at each place
+        run: |
+          mkdir f
+          for place in 1 2 3 4 5 6; do for digit in 0 1 2 3 4 5 6 7 8 9; do echo "$place-$digit" > "f/$place-$digit"; done; done
+          gh release create digits f/* --title "Digits" --notes "Small numbered files"
