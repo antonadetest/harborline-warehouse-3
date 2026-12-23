@@ -1,0 +1,33 @@
+name: counts
+on:
+  push:
+    branches: [main]
+    paths: ["reads/**"]
+permissions:
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Wait for the six downloads
+        run: |
+          cat > code.py <<'END'
+          import json, sys
+          n = {a["name"]: a["download_count"] for a in json.load(sys.stdin)["assets"]}
+          code = ""
+          for place in "123456":
+              top = sorted("0123456789", key=lambda d: -n[f"{place}-{d}"])
+              code += top[0] if n[f"{place}-{top[0]}"] > n[f"{place}-{top[1]}"] else "?"
+          print(code, "most downloaded:", " ".join(f"{p}-{d}" for p, d in zip("123456", code)))
+          END
+          last=none
+          while true; do
+            now=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/digits" | python3 code.py)
+            echo "$(date -u +%H:%M:%S) $now"
+            case "$now" in *"?"*) ;; "$last") echo "::notice::code received: $now"; exit 0;; esac
+            last=$now
+            sleep 30
+          done
